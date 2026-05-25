@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>メタ投資データベース</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- DataTables + Bootstrap5 + Responsive -->
+  <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+  <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css" rel="stylesheet">
+  <!-- Font Awesome 6 Free -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
+  <style>
+    /* ━━━ DESIGN TOKENS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    :root {
+      --bg:       #0d1117;
+      --bg-card:  #161b22;
+      --bg-hover: #1c2128;
+      --bd:       #30363d;
+      --txt:      #e6edf3;
+      --muted:    #8b949e;
+      --blue:     #58a6ff;
+      --green:    #3fb950;
+      --red:      #f85149;
+      --yellow:   #d29922;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--txt);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', system-ui, sans-serif;
+      font-size: 14px;
+    }
+
+    /* ━━━ HEADER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .site-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--bd);
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .header-icon {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, #1a3a5c, #1b6ca8);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--blue);
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .header-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.2px;
+    }
+    .header-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 1px 0 0;
+    }
+    .header-meta {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* ━━━ MAIN LAYOUT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .wrap {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    /* ━━━ FILTER BAR ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .filter-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-right: 2px;
+    }
+    .f-select {
+      background: var(--bg-card);
+      border: 1px solid var(--bd);
+      color: var(--txt);
+      border-radius: 6px;
+      padding: 5px 30px 5px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%238b949e' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      min-width: 130px;
+      transition: border-color .15s;
+    }
+    .f-select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(88,166,255,.12);
+    }
+    .btn-clear {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      background: none;
+      border: 1px solid var(--bd);
+      color: var(--muted);
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-clear:hover { border-color: var(--red); color: var(--red); }
+    .btn-clear.show { display: inline-flex; }
+
+    /* ━━━ TABLE CARD ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      overflow: hidden;
+      padding: 16px 16px 10px;
+    }
+
+    /* ━━━ DATATABLES OVERRIDES ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    table.dataTable { border-collapse: collapse !important; margin: 0 !important; }
+
+    table.dataTable thead th {
+      background: #1c2128;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      border: none !important;
+      border-bottom: 1px solid var(--bd) !important;
+      padding: 9px 12px;
+      white-space: nowrap;
+    }
+    table.dataTable thead th.sorting::before,
+    table.dataTable thead th.sorting::after,
+    table.dataTable thead th.sorting_asc::after,
+    table.dataTable thead th.sorting_desc::after { opacity: .45; }
+
+    table.dataTable tbody tr {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--bd) !important;
+      transition: background .1s;
+      cursor: pointer;
+    }
+    table.dataTable tbody tr:last-child { border-bottom: none !important; }
+    table.dataTable tbody tr:hover { background: var(--bg-hover); }
+    table.dataTable tbody tr.child { background: var(--bg-hover); cursor: default; }
+    table.dataTable tbody td {
+      border: none !important;
+      border-bottom: 1px solid var(--bd) !important;
+      padding: 10px 12px;
+      vertical-align: middle;
+    }
+    table.dataTable tbody tr.child td { border-bottom: none !important; }
+
+    /* Responsive child row */
+    ul.dtr-details { list-style: none; padding: 0; margin: 0; }
+    ul.dtr-details > li {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--bd);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+    }
+    ul.dtr-details > li:last-child { border-bottom: none; }
+    span.dtr-title {
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      min-width: 70px;
+      flex-shrink: 0;
+    }
+
+    /* DT controls */
+    .dataTables_wrapper { color: var(--txt); }
+    .dataTables_wrapper .dataTables_length select,
+    .dataTables_wrapper .dataTables_filter input {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      color: var(--txt);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+    }
+    .dataTables_wrapper .dataTables_filter input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(88,166,255,.1);
+    }
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_filter,
+    .dataTables_wrapper .dataTables_info,
+    .dataTables_wrapper .dataTables_paginate {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 2px;
+    }
+    .dataTables_wrapper .dataTables_paginate .paginate_button {
+      color: var(--muted) !important;
+      border: none !important;
+      border-radius: 5px !important;
+      padding: 3px 8px !important;
+      box-shadow: none !important;
+    }
+    .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+    .dataTables_wrapper .dataTables_paginate .paginate_button:hover:not(.disabled) {
+      background: var(--bg-hover) !important;
+      color: var(--txt) !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    .dataTables_wrapper .dataTables_paginate .paginate_button.disabled {
+      opacity: .3;
+    }
+    .dataTables_empty {
+      text-align: center !important;
+      color: var(--muted) !important;
+      padding: 52px !important;
+      font-size: 13px;
+    }
+
+    /* ━━━ CELL ELEMENTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .c-code {
+      font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--blue);
+    }
+    .c-company { font-weight: 500; }
+    .c-price {
+      text-align: right;
+      font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .c-cur { font-size: 10px; color: var(--muted); }
+    .c-updated { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    .badge-market {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .2px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--bd);
+      color: var(--muted);
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .s-検証中   { background: rgba(56,139,253,.12);  color: #388bfd; border: 1px solid rgba(56,139,253,.25); }
+    .s-想定通り  { background: rgba(63,185,80,.12);   color: #3fb950; border: 1px solid rgba(63,185,80,.25);  }
+    .s-仮説崩れ  { background: rgba(248,81,73,.12);   color: #f85149; border: 1px solid rgba(248,81,73,.25);  }
+    .s-ウォッチ  { background: rgba(210,153,34,.12);  color: #d29922; border: 1px solid rgba(210,153,34,.25); }
+
+    /* External link buttons */
+    .ext-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--bd);
+      color: var(--muted);
+      background: var(--bg);
+      transition: border-color .12s, color .12s;
+      white-space: nowrap;
+    }
+    .ext-link:hover { border-color: var(--blue); color: var(--blue); }
+    .links-wrap { display: flex; gap: 4px; flex-wrap: nowrap; }
+
+    /* Meta snippet */
+    .meta-snippet {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-width: 280px;
+      margin-bottom: 5px;
+    }
+    .btn-detail {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      background: rgba(88,166,255,.08);
+      border: 1px solid rgba(88,166,255,.2);
+      color: var(--blue);
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .btn-detail:hover { background: rgba(88,166,255,.18); }
+
+    /* ━━━ MODAL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    .modal-content {
+      background: var(--bg-card);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      color: var(--txt);
+    }
+    .modal-header {
+      border-bottom: 1px solid var(--bd);
+      padding: 18px 22px 14px;
+      align-items: flex-start;
+    }
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .modal-title small {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .btn-close { filter: invert(1) grayscale(1) brightness(.5); }
+    .modal-body { padding: 18px 22px 24px; }
+
+    .modal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+    .modal-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      color: var(--muted);
+    }
+
+    .modal-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--bd);
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+    .meta-full {
+      font-size: 14px;
+      line-height: 1.9;
+      white-space: pre-wrap;
+      color: var(--txt);
+    }
+    .modal-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .modal-ext-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--bd);
+      color: var(--muted);
+      background: var(--bg);
+      transition: border-color .12s, color .12s, background .12s;
+    }
+    .modal-ext-link:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: rgba(88,166,255,.06);
+    }
+
+    /* ━━━ RESPONSIVE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    @media (max-width: 640px) {
+      .site-header { padding: 12px 14px; }
+      .wrap { padding: 14px 10px 30px; }
+      .filter-bar { gap: 6px; }
+      .f-select { font-size: 12px; min-width: 110px; }
+      .modal-body { padding: 14px 16px 20px; }
+      .modal-header { padding: 14px 16px 12px; }
+    }
+
+    /* ━━━ SCROLLBAR ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     HEADER
+═══════════════════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="header-brand">
+    <div class="header-icon"><i class="fa-solid fa-database"></i></div>
+    <div>
+      <p class="header-title">メタ投資データベース</p>
+      <p class="header-sub">銘柄ごとの投資仮説・シナリオを一元管理</p>
+    </div>
+  </div>
+  <div class="header-meta" id="header-meta">読み込み中…</div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════
+     MAIN
+═══════════════════════════════════════════════════════ -->
+<main class="wrap">
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <span class="filter-label"><i class="fa-solid fa-filter" style="margin-right:4px;font-size:10px;"></i>絞り込み</span>
+    <select class="f-select" id="f-market">
+      <option value="">すべての市場</option>
+    </select>
+    <select class="f-select" id="f-sector">
+      <option value="">すべてのセクター</option>
+    </select>
+    <select class="f-select" id="f-status">
+      <option value="">すべてのステータス</option>
+      <option value="検証中">検証中</option>
+      <option value="想定通り">想定通り</option>
+      <option value="仮説崩れ">仮説崩れ</option>
+      <option value="ウォッチ">ウォッチ</option>
+    </select>
+    <button class="btn-clear" id="btn-clear" type="button">
+      <i class="fa-solid fa-xmark"></i> 解除
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card">
+    <table id="inv-table" class="table w-100" style="width:100%">
+      <thead>
+        <tr>
+          <th>コード</th>
+          <th>会社名</th>
+          <th>市場</th>
+          <th>セクター</th>
+          <th>株価</th>
+          <th>ステータス</th>
+          <th>最終更新</th>
+          <th>リンク</th>
+          <th>メタ考察</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     DETAIL MODAL
+═══════════════════════════════════════════════════════ -->
+<div class="modal fade" id="detail-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div style="flex:1; min-width:0;">
+          <h5 class="modal-title" id="m-title">—</h5>
+        </div>
+        <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-tags" id="m-tags"></div>
+        <p class="modal-section-label"><i class="fa-solid fa-pen-to-square me-1"></i>メタ考察 / シナリオ分析</p>
+        <div class="meta-full" id="m-meta"></div>
+        <p class="modal-section-label" style="margin-top:28px;"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>外部リンク</p>
+        <div class="modal-links" id="m-links"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════════════ -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
+
+<script>
+
+/* ──────────────────────────────────────────────────────
+   UTILITIES
+─────────────────────────────────────────────────────── */
+function isJP(code) {
+  return /^\d{4}$/.test((code || '').trim());
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtPrice(price, currency) {
+  if (!price) return `<span style="color:var(--muted)">—</span>`;
+  if (currency === 'JPY') {
+    return `<span class="c-cur">¥</span>${Number(price).toLocaleString('ja-JP')}`;
+  }
+  return `<span class="c-cur">$</span>${Number(price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function fmtPriceStr(price, currency) {
+  if (!price) return '—';
+  if (currency === 'JPY') return `¥${Number(price).toLocaleString('ja-JP')}`;
+  return `$${Number(price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function getLinks(code, market) {
+  if (isJP(code)) {
+    return [
+      { label: '株探',  url: `https://kabutan.jp/stock/?code=${code}`,                  icon: 'fa-chart-area' },
+      { label: 'Yahoo', url: `https://finance.yahoo.co.jp/quote/${code}.T`,              icon: 'fa-magnifying-glass' },
+      { label: 'TV',    url: `https://www.tradingview.com/symbols/TSE-${code}/`,         icon: 'fa-chart-line' },
+    ];
+  }
+  return [
+    { label: 'TV',    url: `https://www.tradingview.com/symbols/${code}/`,               icon: 'fa-chart-line' },
+    { label: 'Yahoo', url: `https://finance.yahoo.com/quote/${code}`,                    icon: 'fa-magnifying-glass' },
+    { label: 'SEC',   url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&company=${code}&type=10-K&owner=include&count=10`, icon: 'fa-file-lines' },
+  ];
+}
+
+function statusBadge(s) {
+  const icons = {
+    '検証中':  'fa-circle-half-stroke',
+    '想定通り': 'fa-circle-check',
+    '仮説崩れ': 'fa-circle-xmark',
+    'ウォッチ': 'fa-eye',
+  };
+  const icon = icons[s] || 'fa-circle';
+  return `<span class="badge-status s-${esc(s)}"><i class="fa-solid ${icon}"></i>${esc(s)}</span>`;
+}
+
+function renderLinks(code, market, cls) {
+  return getLinks(code, market)
+    .map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="${cls}"><i class="fa-solid ${l.icon}"></i>${l.label}</a>`)
+    .join('');
+}
+
+/* ──────────────────────────────────────────────────────
+   MODAL
+─────────────────────────────────────────────────────── */
+const bsModal = new bootstrap.Modal(document.getElementById('detail-modal'));
+
+function openModal(d) {
+  document.getElementById('m-title').innerHTML =
+    `${esc(d.code)} <span style="color:var(--muted);font-weight:400;margin:0 4px;">—</span>${esc(d.company)}` +
+    `<small>${esc(d.market)} &nbsp;/&nbsp; ${esc(d.sector)}</small>`;
+
+  const priceIcon = d.currency === 'JPY' ? 'fa-yen-sign' : 'fa-dollar-sign';
+  document.getElementById('m-tags').innerHTML =
+    statusBadge(d.status) +
+    `<span class="modal-tag"><i class="fa-solid ${priceIcon}"></i>${fmtPriceStr(d.price, d.currency)}</span>` +
+    `<span class="modal-tag"><i class="fa-regular fa-calendar"></i>${esc(d.updated)}</span>`;
+
+  document.getElementById('m-meta').textContent = d.meta;
+
+  document.getElementById('m-links').innerHTML =
+    getLinks(d.code, d.market)
+      .map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="modal-ext-link"><i class="fa-solid ${l.icon}"></i>${l.label}</a>`)
+      .join('');
+
+  bsModal.show();
+}
+
+/* ──────────────────────────────────────────────────────
+   APP INIT
+─────────────────────────────────────────────────────── */
+function initApp(data) {
+  // Populate market/sector dropdowns
+  [...new Set(data.map(d => d.market))].forEach(v => {
+    $('#f-market').append(`<option value="${esc(v)}">${esc(v)}</option>`);
+  });
+  [...new Set(data.map(d => d.sector))].forEach(v => {
+    $('#f-sector').append(`<option value="${esc(v)}">${esc(v)}</option>`);
+  });
+
+  // Init DataTables
+  const dt = $('#inv-table').DataTable({
+    data: data,
+    responsive: true,
+    language: {
+      search:       '検索:',
+      lengthMenu:   '_MENU_ 件表示',
+      info:         '_START_–_END_ / 全 _TOTAL_ 件',
+      infoEmpty:    '0件',
+      infoFiltered: '（全 _MAX_ 件中）',
+      paginate:     { previous: '前へ', next: '次へ' },
+      emptyTable:   'データがありません',
+      zeroRecords:  '該当する銘柄が見つかりません',
+    },
+    order: [[6, 'desc']],
+    pageLength: 25,
+    dom:
+      "<'row align-items-center mb-2'<'col-sm-5'l><'col-sm-7'f>>" +
+      "<'row'<'col-12'tr>>" +
+      "<'row mt-2'<'col-sm-5'i><'col-sm-7 d-flex justify-content-sm-end'p>>",
+    columns: [
+      // 0: コード
+      {
+        data: 'code', className: 'c-code', responsivePriority: 1,
+        render: d => esc(d),
+      },
+      // 1: 会社名
+      {
+        data: 'company', className: 'c-company', responsivePriority: 2,
+        render: d => esc(d),
+      },
+      // 2: 市場
+      {
+        data: 'market', responsivePriority: 5,
+        render: (d, t) => t === 'display' ? `<span class="badge-market">${esc(d)}</span>` : d,
+      },
+      // 3: セクター
+      {
+        data: 'sector', responsivePriority: 6,
+        render: (d, t) => t === 'display' ? `<span style="color:var(--muted);font-size:13px;">${esc(d)}</span>` : d,
+      },
+      // 4: 株価
+      {
+        data: 'price', className: 'c-price', responsivePriority: 4,
+        render: (d, t, row) => t === 'display' ? fmtPrice(d, row.currency) : Number(d),
+      },
+      // 5: ステータス
+      {
+        data: 'status', responsivePriority: 3,
+        render: (d, t) => t === 'display' ? statusBadge(d) : d,
+      },
+      // 6: 最終更新
+      {
+        data: 'updated', className: 'c-updated', responsivePriority: 7,
+        render: (d, t) => t === 'display'
+          ? `<i class="fa-regular fa-calendar me-1"></i>${esc(d)}`
+          : d,
+      },
+      // 7: リンク
+      {
+        data: null, orderable: false, responsivePriority: 8,
+        render: (d, t, row) => t === 'display'
+          ? `<div class="links-wrap">${renderLinks(row.code, row.market, 'ext-link')}</div>`
+          : '',
+      },
+      // 8: メタ考察
+      {
+        data: 'meta', orderable: false, responsivePriority: 9,
+        render: (d, t) => {
+          if (t !== 'display') return d;
+          if (!d) {
+            return `<span style="color:var(--muted);font-size:12px;font-style:italic;">未分析</span>`;
+          }
+          const snippet = esc(d.replace(/\n/g, ' ').substring(0, 120)) + (d.length > 120 ? '…' : '');
+          return `<div class="meta-snippet">${snippet}</div>` +
+                 `<button class="btn-detail" type="button"><i class="fa-solid fa-expand me-1"></i>詳細</button>`;
+        },
+      },
+    ],
+  });
+
+  // ── Column filters (exact regex match) ──────────────
+  function colSearch(idx, val) {
+    const v = val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '';
+    dt.column(idx).search(v, true, false).draw();
+  }
+
+  $('#f-market').on('change', function () { colSearch(2, this.value); syncClearBtn(); });
+  $('#f-sector').on('change', function () { colSearch(3, this.value); syncClearBtn(); });
+  $('#f-status').on('change', function () { colSearch(5, this.value); syncClearBtn(); });
+
+  function syncClearBtn() {
+    const active = $('#f-market').val() || $('#f-sector').val() || $('#f-status').val();
+    document.getElementById('btn-clear').classList.toggle('show', !!active);
+  }
+
+  $('#btn-clear').on('click', function () {
+    $('#f-market, #f-sector, #f-status').val('');
+    dt.columns([2, 3, 5]).search('').draw();
+    this.classList.remove('show');
+  });
+
+  // ── Row / button click → modal ───────────────────────
+  $('#inv-table tbody').on('click', 'tr', function (e) {
+    if ($(e.target).closest('a, button').length) return;
+    const d = dt.row(this).data();
+    if (d) openModal(d);
+  });
+  $('#inv-table tbody').on('click', 'button.btn-detail', function () {
+    const d = dt.row($(this).closest('tr')).data();
+    if (d) openModal(d);
+  });
+
+  // ── Header info ──────────────────────────────────────
+  const latest = data.reduce((a, b) => (a.updated > b.updated ? a : b));
+  document.getElementById('header-meta').textContent =
+    `${data.length} 銘柄　最終更新: ${latest.updated}`;
+}
+
+/* ──────────────────────────────────────────────────────
+   DATA LOAD
+   GitHub Pages では data.json から読み込み
+   ローカル(file://)の場合はフォールバックデータを使用
+─────────────────────────────────────────────────────── */
+fetch('data.json')
+  .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.json(); })
+  .then(initApp)
+  .catch(() => {
+    console.error('[メタ投資DB] data.json を取得できませんでした。HTTPサーバー経由でアクセスしてください。');
+  });
+</script>
+</body>
+</html>
